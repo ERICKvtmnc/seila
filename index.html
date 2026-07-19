@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>1901</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Space+Grotesk:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#150b10;
+    --bg-2:#1f1017;
+    --gold:232,181,104;
+    --rose:226,120,140;
+    --ivory:246,236,226;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+
+  html,body{
+    margin:0;
+    background:var(--bg);
+    color:rgb(var(--ivory));
+    font-family:'Space Grotesk', sans-serif;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+
+  /* ---------- tela do cadeado ---------- */
+
+  #lockScreen{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:34px;
+    background:radial-gradient(120% 100% at 50% 30%, var(--bg-2), var(--bg));
+    transition:opacity 1s ease, filter 1s ease;
+    z-index:20;
+    padding:0 8vw;
+    text-align:center;
+    touch-action:none;
+  }
+
+  #lockScreen.gone{
+    opacity:0;
+    filter:blur(10px);
+    pointer-events:none;
+  }
+
+  .lock-icon{ width:56px; height:64px; }
+
+  .lock-icon .shackle{
+    fill:none;
+    stroke:rgba(var(--gold),0.85);
+    stroke-width:5;
+    stroke-linecap:round;
+    transform-origin:28px 26px;
+    transition:transform 0.6s cubic-bezier(.4,1.6,.5,1);
+  }
+
+  .lock-icon.open .shackle{
+    transform:translateY(-6px) rotate(-28deg);
+  }
+
+  .lock-icon .body{
+    fill:rgba(var(--gold),0.12);
+    stroke:rgba(var(--gold),0.85);
+    stroke-width:3;
+  }
+
+  .hint-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color:rgba(246,236,226,0.4);
+  }
+
+  .hint-word{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:400;
+    font-size:26px;
+    color:rgba(var(--gold),0.9);
+  }
+
+  .avisos{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    max-width:280px;
+  }
+
+  .aviso{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    line-height:1.4;
+    color:rgba(246,236,226,0.45);
+  }
+
+  .aviso.funny{
+    color:rgba(var(--rose),0.85);
+    font-style:italic;
+  }
+
+  .dots{
+    display:flex;
+    gap:16px;
+  }
+
+  .dot{
+    width:14px; height:14px;
+    border-radius:50%;
+    border:1.5px solid rgba(246,236,226,0.4);
+    transition:background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .dot.filled{
+    background:rgb(var(--gold));
+    border-color:rgb(var(--gold));
+    transform:scale(1.15);
+  }
+
+  .dots.wrong .dot{
+    border-color:rgba(226,120,140,0.9);
+    background:rgba(226,120,140,0.9);
+  }
+
+  .dots.wrong{ animation:shake 0.45s ease; }
+
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-10px); }
+    40%{ transform:translateX(8px); }
+    60%{ transform:translateX(-6px); }
+    80%{ transform:translateX(4px); }
+  }
+
+  .keypad{
+    display:grid;
+    grid-template-columns:repeat(3, 64px);
+    gap:14px;
+  }
+
+  .key{
+    width:64px; height:64px;
+    border-radius:50%;
+    border:1px solid rgba(246,236,226,0.18);
+    background:rgba(246,236,226,0.03);
+    color:rgb(var(--ivory));
+    font-family:'IBM Plex Mono', monospace;
+    font-size:20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .key:active{
+    background:rgba(var(--gold),0.18);
+    border-color:rgba(var(--gold),0.5);
+  }
+
+  .key.ghost{
+    border:none;
+    background:none;
+    color:rgba(246,236,226,0.35);
+    font-size:14px;
+  }
+
+  /* ---------- mensagem ---------- */
+
+  #message{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:14vh 8vw 18vh;
+    gap:38px;
+    background:
+      radial-gradient(60% 40% at 50% 0%, rgba(var(--rose),0.14), transparent 70%),
+      linear-gradient(180deg, var(--bg-2), var(--bg) 30%);
+  }
+
+  .msg-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.24em;
+    text-transform:uppercase;
+    color:rgba(var(--gold),0.75);
+    opacity:0;
+    transform:translateY(10px);
+    transition:opacity 1s ease, transform 1s ease;
+  }
+
+  .msg-eyebrow.show{ opacity:1; transform:translateY(0); }
+
+  p.para{
+    font-family:'Fraunces', serif;
+    font-weight:350;
+    font-size:clamp(19px, 4.6vw, 24px);
+    line-height:1.75;
+    max-width:560px;
+    color:rgba(246,236,226,0.92);
+    opacity:0;
+    transform:translateY(18px);
+    transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+
+  p.para.show{ opacity:1; transform:translateY(0); }
+
+  .final{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(28px, 7.5vw, 40px);
+    color:rgb(var(--gold));
+    text-align:center;
+    margin-top:10px;
+    opacity:0;
+    transform:translateY(18px);
+    transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+
+  .final.show{ opacity:1; transform:translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition-duration:0.2s !important; animation-duration:0.2s !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div id="lockScreen">
+    <svg class="lock-icon" id="lockIcon" viewBox="0 0 56 64">
+      <path class="shackle" d="M14 26 V18 a14 14 0 0 1 28 0 V26"></path>
+      <rect class="body" x="6" y="26" width="44" height="34" rx="6"></rect>
+    </svg>
+
+    <div>
+      <div class="hint-label">A dica é</div>
+      <div class="hint-word">começo</div>
+    </div>
+
+    <div class="avisos">
+      <div class="aviso">A senha tem 4 dígitos</div>
+      <div class="aviso funny">se vc não acertar, infelizmente não vai ver o que eu escrevi  KAKKAAKA</div>
+    </div>
+
+    <div class="dots" id="dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <div class="key ghost"></div>
+      <button class="key" data-k="0">0</button>
+      <button class="key ghost" data-k="back">apagar</button>
+    </div>
+  </div>
+
+  <div id="message">
+    <div class="msg-eyebrow" id="e0">ACERTOUUU (COLOQUEI UMA FÁCIL JUSTAMENTE PARA VC ACERTAR 🫪)</div>
+
+    <!--
+      ESCREVA SEU TEXTO AQUI EMBAIXO, DENTRO DAS TAGS <p>...</p>.
+      Pode apagar, duplicar ou adicionar quantas tags <p class="para"> quiser.
+      Não precisa mexer em mais nada, o resto se ajusta sozinho.
+    -->
+
+    <p class="para">Oiii bb, não tenho nenhuma ideia boa, então eu vou escrever um pouquinho pra vc KAKAKA.
+
+Por mais que eu tente explicar tudo o que sinto por você, sempre vai parecer pouco, porque o meu amor é muito maior do que qualquer texto poderia demonstrar, msm assim eu quero tentar, porque você merece saber o quanto é importante para mim e o quanto transformou a minha vida.
+ 
+Eu nunca imaginei que uma pessoa na internet pudesse significar tanto para mim, nunca imaginei que um simples "bom dia" vindo de alguém pudesse mudar completamente o meu humor, que uma mensagem pudesse fazer meu coração acelerar ou que um sorriso mesmo através de uma foto, fosse capaz de iluminar o meu dia inteiro, mas você faz isso facilmente.
+ 
+Você apareceu na minha vida e de repente eu já não conseguia imaginar meus dias sem você, aos poucos, vc se tornou meu pensamento favorito, minha pessoa favorita, meu lugar favorito, mesmo estando longe, você virou o motivo de tantos dos meus sorrisos, de tantos sonhos e de tantos planos.
+ 
+Eu sou completamente apaixonado por você.
+ 
+Apaixonado pelo jeito que você fala, pelo jeito que você sorri, pelo jeito que você pensa, pelo jeito que você consegue ser tão inteligente , e ao mesmo tempo, tão engraçada, você tem uma personalidade que me encanta todos os dias, conversar com você nunca é cansativo, pelo contrário, eu poderia passar horas ouvindo tudo o que você tem para dizer.
+ 
+Você é uma garota incrível.
+ 
+Você é inteligente de um jeito que me impressiona, bonita de um jeito que nem consigo explicar, engraçada de uma forma que faz qualquer momento ficar melhor, carinhosa, especial, doce e única, você é aquele tipo de pessoa rara que faz o mundo parecer um lugar melhor simplesmente por existir.
+ 
+E a sua beleza
+Meu Deus, como você é linda.
+ 
+Seus olhinhos são uma das coisas mais bonitas que eu já vi, eu poderia passar horas olhando para eles sem me cansar, eles tem um brilho que me encanta, um brilho que me faz sentir paz, felicidade e amor ao mesmo tempo.
+ 
+Eu amo seu cabelo.
+ 
+Amo seus olhos.
+ 
+Amo sua boca.
+ 
+Amo seu nariz.
+ 
+Amo suas orelhas.
+ 
+Amo o seu sorriso.
+ 
+Amo o seu jeitinho.
+ 
+Amo sua voz.
+ 
+Amo suas manias.
+ 
+Amo quando você ri.
+ 
+Amo quando você fica estressada por besteiras.
+ 
+Amo quando você fala comigo.
+ 
+Amo quando você demonstra carinho.
+ 
+Amo absolutamente tudo em você.
+ 
+Não existe uma única parte sua que eu mudaria, para mim, você é perfeita exatamente do jeito que oc é, cada detalhe seu faz parte da pessoa maravilhosa pela qual eu me apaixonei.
+ 
+As vezes eu fico pensando em como tive tanta sorte de encontrar você(ou você me encontrar, considerando que foi vc que mandou mensagem), em um mundo com bilhões de pessoas, foi justamente você quem conquistou meu coração, e sinceramente, eu não trocaria isso por nada.
+ 
+Você me faz feliz de um jeito que eu nunca imaginei ser.
+ 
+Quando estou falando com você, parece que todos os problemas somem, parece que o tempo passa mais rápido, e ao mesmo tempo, eu queria que ele passasse mais lento para eu aproveitar cada segundo ao seu lado.
+ 
+Você virou minha paz.
+ 
+Meu conforto.
+ 
+Meu abrigo.
+ 
+Minha felicidade.
+ 
+O amor da minha vida, pra minha vida.
+ 
+Eu sei que somos uma webnamorada e um webnamorado, mas o que eu sinto por você é completamente real, a distância nunca foi capaz de diminuir o tamanho do meu amo, pelo contrário, ela só me fez perceber o quanto eu te quero, eu te quero muito muito muito garota.
+ 
+Eu sonho com o dia em que vou poder te abraçar de verdade.
+ 
+Sonho em segurar sua mão.
+ 
+Em olhar nos seus olhos sem uma tela entre nós.
+ 
+Em passear com você.
+ 
+Em rir junto.
+ 
+Em assistir filmes abraçados.
+ 
+Em dormir ao seu lado.
+ 
+Em acordar e ver que você está ali.
+ 
+Esses sonhos me fazem acreditar que tudo isso vale a pena.
+ 
+Porque vale.
+ 
+Você vale.
+ 
+Cada segundo esperando vale.
+ 
+Cada saudade vale.
+ 
+Cada noite pensando em você vale.
+ 
+Porque o destino final sempre será você.
+ 
+Eu penso muito no nosso futuro.
+ 
+Penso em construir uma vida ao seu lado.
+ 
+Penso em dividir cada conquista.
+ 
+Penso em enfrentar cada dificuldade juntos.
+ 
+Penso em criar memórias.
+ 
+Penso em viajar.
+ 
+Penso em decorar nossa casa.
+ 
+Penso em cozinhar com você, mesmo que a gente faça bagunça(e eu sendo horrível na cozinha).
+ 
+Penso em rir das coisas mais bobas.
+ 
+Penso em envelhecer ao seu lado.
+ 
+Penso em construir uma família com você.
+ 
+Esse é um dos meus maiores sonhos.
+ 
+Imaginar nós dois vivendo juntos, compartilhando nossas vida, nossos momentos, nossas vitórias e até os desafios, porque sei que, estando ao seu lado, qualquer dificuldade fica mais leve.
+ 
+Eu sonho em casar com você.
+ 
+Sonho em ver você entrando, linda como sempre, enquanto eu tento segurar as lágrimas de felicidade.
+ 
+Sonho em colocar uma aliança no seu dedo.
+ 
+Sonho em dizer "sim".
+ 
+Sonho em ouvir você dizendo "sim" também.
+ 
+Sonho em poder chamar você de minha esposa.
+ 
+E todos os dias da minha vida fazer o possível para te fazer feliz.
+ 
+Quero cuidar de você.
+ 
+Quero apoiar você.
+ 
+Quero comemorar suas vitórias.
+ 
+Quero estar ao seu lado nos momentos bons e nos momentos difíceis.
+ 
+Quero ser alguém em quem você sempre possa confiar.
+ 
+Porque amar alguém não é apenas dizer "eu te amo", amar também é escolher essa pessoa todos os dias, e eu escolho você sempre.
+ 
+E eu escolheria você mil vezes.
+ 
+Escolheria você em qualquer universo.
+ 
+Em qualquer vida.
+ 
+Em qualquer realidade.
+ 
+Porque o meu coração sempre encontraria um jeito de voltar para você.
+ 
+As vezes eu até tenho medo.
+ 
+Medo de imaginar como seria minha vida sem você.
+ 
+Só de pensar na possibilidade de te perder, meu coração aperta, eu ficaria extremamente triste, porque você não é apenas alguém que eu amo.
+ 
+Você faz parte de mim.
+ 
+Você ocupa um espaço dentro do meu coração que ninguém mais conseguiria ocupar.
+ 
+A ideia de viver sem você é algo que eu nem gosto de imaginar.
+ 
+Eu quero que você continue na minha vida por muitos e muitos anos.
+ 
+Quero que você faça parte de todas as minhas fases.
+ 
+Quero compartilhar cada aniversário, cada conquista, cada sonho realizado.
+ 
+Quero olhar para tras, daqui a muitos anos, e lembrar que tudo começou com algumas conversas, algumas mensagens.
+ 
+Você mudou a minha vida.
+ 
+Mudou meu jeito de enxergar o amor.
+ 
+Mudou meus sonhos.
+ 
+Mudou meu futuro.
+ 
+Hoje, quando penso no amanhã, automaticamente penso em você.
+ 
+Porque você está presente em tudo o que eu desejo.
+ 
+Você é o meu maior sonho realizado, e ao mesmo tempo, o meu maior sonho para o futuro.
+ 
+Se um dia alguém me perguntasse o que é felicidade, eu provavelmente responderia com o seu nome.
+ 
+Porque felicidade, para mim, tem o seu sorriso.
+ 
+Tem a sua voz.
+ 
+Tem os seus olhos.
+ 
+Tem o seu jeito.
+ 
+Tem você.
+ 
+Obrigado por existir.
+ 
+Obrigado por fazer parte da minha vida.
+ 
+Obrigado por me permitir amar você.
+ 
+Obrigado por ser exatamente quem você é.
+ 
+Eu prometo fazer de tudo para continuar sendo alguém que mereça o seu amor.
+ 
+Prometo cuidar do seu coração com todo o carinho que ele merece.
+ 
+Prometo estar ao seu lado.
+ 
+Prometo nunca deixar de demonstrar o quanto você é importante para mim.
+ 
+E, acima de tudo, prometo nunca deixar de amar você.
+ 
+Porque esse amor não é passageiro.
+ 
+Não é algo de momento.
+ 
+É um sentimento que cresce todos os dias.
+ 
+Quanto mais eu te conheço, mais eu me apaixono.
+ 
+Quanto mais eu converso com você, mais eu admiro quem você é.
+ 
+Quanto mais o tempo passa, mais certeza eu tenho de que você é a pessoa com quem eu quero dividir a minha vida.
+ 
+Você é o amor da minha vida.
+ 
+Você é a pessoa que faz meu coração bater mais forte.
+ 
+Você é a razão de tantos dos meus sorrisos.
+ 
+Você é o meu porto seguro.
+ 
+Você é o meu futuro.
+ 
+E, se depender de mim, vou passar todos os dias lembrando você do quanto é amada, especial, linda, inteligente, incrível e única.
+ 
+Eu amo absolutamente tudo em você.
+ 
+Eu amo cada detalhe.
+ 
+Eu amo quem você é.
+ 
+Eu amo quem eu sou quando estou com você.
+ 
+E, se existe uma certeza que eu tenho nesta vida, é que, independentemente do tempo, da distância ou das dificuldades, eu sempre vou amar você com todo o meu coração.
+ 
+Hoje.
+ 
+Amanhã.
+ 
+Daqui a dez anos.
+ 
+Daqui a cinquenta anos.
+ 
+E até o meu último suspiro.
+ 
+Porque você é, e sempre será, o amor da minha vida, e pra minha vida.</p>
+
+    <p class="para"></p>
+
+    <p class="para"></p>
+
+    <p class="para final">FELIZ 6 MESES AMORR, EU TE AMO TANTO ALEHHHH, VOU CHORARRR KKK</p>
+  </div>
+
+<script>
+(function(){
+  const PASSWORD = '1901';
+  const dotsEl = document.getElementById('dots');
+  const dots = dotsEl.querySelectorAll('.dot');
+  const keypad = document.getElementById('keypad');
+  const lockScreen = document.getElementById('lockScreen');
+  const lockIcon = document.getElementById('lockIcon');
+
+  let entered = '';
+  let locked = false;
+
+  function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  function renderDots(){
+    dots.forEach((d,i)=>{
+      d.classList.toggle('filled', i < entered.length);
+    });
+  }
+
+  function wrongFeedback(){
+    dotsEl.classList.add('wrong');
+    vibrate([15,30,15]);
+    setTimeout(()=>{
+      dotsEl.classList.remove('wrong');
+      entered = '';
+      renderDots();
+    }, 480);
+  }
+
+  function unlock(){
+    locked = true;
+    vibrate([10,30,10,30,60]);
+    lockIcon.classList.add('open');
+    setTimeout(()=>{ lockScreen.classList.add('gone'); }, 550);
+    setTimeout(()=>{ document.body.style.overflow = 'auto'; startReveal(); }, 1500);
+  }
+
+  keypad.addEventListener('click', (e)=>{
+    const btn = e.target.closest('.key');
+    if(!btn || locked) return;
+    const k = btn.dataset.k;
+    if(!k) return;
+
+    if(k === 'back'){
+      entered = entered.slice(0,-1);
+      renderDots();
+      return;
+    }
+
+    if(entered.length >= 4) return;
+    entered += k;
+    vibrate(6);
+    renderDots();
+
+    if(entered.length === 4){
+      setTimeout(()=>{
+        if(entered === PASSWORD){ unlock(); }
+        else { wrongFeedback(); }
+      }, 150);
+    }
+  });
+
+  document.body.style.overflow = 'hidden';
+
+  // ---------- revelação sequencial do texto ----------
+  // detecta sozinho todos os parágrafos escritos dentro de #message, na ordem em que aparecem no código
+  function startReveal(){
+    document.getElementById('e0').classList.add('show');
+    const nodes = document.querySelectorAll('#message .para');
+    nodes.forEach((el,i)=>{
+      setTimeout(()=>{
+        el.classList.add('show');
+      }, 300 + (i+1)*750);
+    });
+  }
+})();
+</script>
+</body>
+</html>
